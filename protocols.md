@@ -854,6 +854,22 @@ results.
         - fixed: the binding texts are marked never edited;
         - fixed: the E1 bullet gives its 5th percentile;
         - fixed: smaller wording, a bibliography case and figure order.
+  - 28 Nov, the live demo for the talk (Lam: "Now we need a demo for our presentation"), built
+    from the presentation guide's plan (branch `t3/presentation-guide`, Part 6). No number of
+    record changed, and no rule was added.
+    - `fm_demo.py`, with `fm_demo.ipynb` generated from it. Four steps: verify and load the
+      locked attempt; one locked episode (fold 0, K = 1, draw 0, the first in the locked order);
+      all 100 draws; the image sizes of Fig. 2.
+    - It opens the study through `fm_posthoc.Study`, as every post hoc table does, and writes only
+      to a temporary folder. It reads no image, and needs no GPU or token.
+    - Step 3 recomputes all 25 development means of Table I: four encoders and the size-only
+      reference, at K = 1, 2, 4 and 8, and the K mean. Each one equals the locked results
+      archive (largest difference 2.2e-16). It takes about 10 s on the laptop.
+    - Step 2 shows one draw as an illustration, not a result. On that draw MIRAGE scores higher
+      than the size rule.
+    - Tested: `tests/test_fm_demo.py`, and the notebook run in a fresh Jupyter kernel with the
+      venv's packages. The Colab path (Drive mount and a clone of the public repository) is
+      untested.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 

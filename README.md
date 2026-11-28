@@ -45,6 +45,7 @@ Shot*, in [`docs/report/fm_v1_paper/`](docs/report/fm_v1_paper/).
 |---|---|
 | The frozen-model protocol, its decisions and change log | [`protocols.md`](protocols.md) |
 | The v1 paper and how to build it | [`docs/report/fm_v1_paper/README.md`](docs/report/fm_v1_paper/README.md) |
+| To rerun Table I from the cached features (CPU, about 10 s; needs the locked archives) | [`fm_demo.ipynb`](fm_demo.ipynb), or `python -I fm_demo.py run` in a terminal |
 | To run the frozen-model notebooks | [`FM_FIRST_RUN_GUIDE.md`](docs/research/FM_FIRST_RUN_GUIDE.md), [`FM_RUNBOOK.md`](docs/research/FM_RUNBOOK.md) |
 | The replication, item by item | [`docs/research/REPLICATION.md`](docs/research/REPLICATION.md) |
 | To run the replication on Colab | [`COLAB.md`](COLAB.md), [`guide.md`](guide.md) |
@@ -151,6 +152,8 @@ section 8):
 *2c. Papers, reports and independent checks:*
 
 ```
+├── fm_demo.py, fm_demo.ipynb   the talk's live demo: Table I's means recomputed on a CPU from the
+│                               cached features and checked against the locked archive (notebook generated)
 ├── docs/report/fm_v1_paper/make_tables.py, make_figures.py   the v1 paper's tables and figures
 ├── docs/report/fm_ieee/        the proposal paper and its 8 build, evidence and verification scripts
 ├── docs/report/weekly_figures_1121.py   figures of the 21 Nov weekly report
@@ -159,7 +162,7 @@ section 8):
 └── docs/research/fm_independent_review/   6 read-only scripts of the independent code review
 ```
 
-*2d. Tests:* `tests/test_fm_*.py` (8 files). Run one file at a time, for example
+*2d. Tests:* `tests/test_fm_*.py` (9 files). Run one file at a time, for example
 `python -m unittest discover -s tests -p test_fm_core.py`.
 
 ## Citation and licensing
