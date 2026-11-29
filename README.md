@@ -45,7 +45,7 @@ Shot*, in [`docs/report/fm_v1_paper/`](docs/report/fm_v1_paper/).
 |---|---|
 | The frozen-model protocol, its decisions and change log | [`protocols.md`](protocols.md) |
 | The v1 paper and how to build it | [`docs/report/fm_v1_paper/README.md`](docs/report/fm_v1_paper/README.md) |
-| To rerun Table I from the cached features (CPU, about 10 s; needs the locked archives) | [`fm_demo.ipynb`](fm_demo.ipynb), or `python -I fm_demo.py run` in a terminal |
+| To rerun Table I from the cached features (CPU, about 10 s; needs the locked archives) | [`fm_demo.ipynb`](fm_demo.ipynb), or `python -I fm_demo.py run` in a terminal; `python -I fm_demo.py package --out <zip>` makes a self-contained copy |
 | To run the frozen-model notebooks | [`FM_FIRST_RUN_GUIDE.md`](docs/research/FM_FIRST_RUN_GUIDE.md), [`FM_RUNBOOK.md`](docs/research/FM_RUNBOOK.md) |
 | The replication, item by item | [`docs/research/REPLICATION.md`](docs/research/REPLICATION.md) |
 | To run the replication on Colab | [`COLAB.md`](COLAB.md), [`guide.md`](guide.md) |

@@ -17,6 +17,10 @@ Steps (the cells of fm_demo.ipynb):
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py run            # in a terminal; Enter before each step
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py notebook       # write fm_demo.ipynb
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py notebook --check
+    D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py package --out <outside the repo>/fm_demo_package.zip
+
+The package holds this file, its notebook, the locked code it imports and the locked archives, with a
+README.txt; it runs offline on any computer with Python 3.12.
 """
 from __future__ import annotations
 
@@ -35,6 +39,7 @@ import io  # noqa: E402
 import json  # noqa: E402
 import tempfile  # noqa: E402
 import time  # noqa: E402
+import zipfile  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -45,8 +50,15 @@ import fm_prepare as prep  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 NOTEBOOK = HERE / "fm_demo.ipynb"
-PLACES = (Path("D:/Few-shot/drive/fm_v1/final") / ph.ATTEMPT,              # the laptop mirror
+PLACES = (HERE / "locked" / ph.ATTEMPT,                                    # beside this file (the demo package)
+          Path("D:/Few-shot/drive/fm_v1/final") / ph.ATTEMPT,              # the laptop mirror
           Path("/content/drive/MyDrive/octfsl/fm_v1/final") / ph.ATTEMPT)  # Colab, with Drive mounted
+# The demo package: this file, its notebook, fm_posthoc.py, the protocol text and every file of the lock's
+# code identity (fm_prepare.PROTOCOL and CODE_FILES, both hashed by load_lock), plus the locked archives
+# fm_posthoc.Study verifies.
+PACKAGE_CODE = ("fm_demo.py", "fm_demo.ipynb", "fm_posthoc.py", prep.PROTOCOL, *prep.CODE_FILES)
+PACKAGE_ATTEMPT = ("receipt.json", *ph.PINNED)
+PACKAGE_REQUIREMENTS = "numpy==2.5.4\nscipy==1.18.1\npillow==13.0.0\nmatplotlib==3.11.2\n"  # the laptop venv's
 ARMS = ("MIRAGE", "DINOv2", "Inception", "RETFound")  # Table I order
 SIZE = "size"
 NAMES = {"MIRAGE": "MIRAGE (nominee)", "DINOv2": "DINOv2", "Inception": "Inception-v3 (reference)",
@@ -327,6 +339,65 @@ def build() -> str:
     return nb.notebook(NOTEBOOK.name, INTRO, CELLS, "", gpu=False)
 
 
+# ===================================================================== package ===
+PACKAGE_README = f"""Live demo: Table I of the report, recomputed on a CPU from the cached features
+==============================================================================
+
+This folder runs on any computer with Python 3.12, offline, in about 15 seconds. It holds the
+demo code (fm_demo.py, fm_demo.ipynb), the locked study code it imports, and the locked archives
+of {ph.ATTEMPT} in locked/: the input lock, the features of the four frozen encoders and the
+locked results. It holds no image and no model.
+
+The demo checks every archive against its pinned SHA256 and the code against the input lock,
+restores them into a temporary folder, and recomputes the 25 development means of Table I (four
+encoders and the size-only reference, K = 1, 2, 4, 8 and the K mean). Each one is compared with
+the locked results archive. It is not a new result. Nothing is written outside the temporary folder.
+
+Setup (once)
+  python -m venv .venv
+  .venv\\Scripts\\activate            (Linux/macOS: source .venv/bin/activate)
+  pip install -r requirements-demo.txt
+
+Run in a terminal (Enter before each step; add --plot for the image-size chart)
+  python -I fm_demo.py run
+
+Run as a notebook
+  pip install ipykernel              (or: pip install notebook, then: jupyter notebook)
+  Open fm_demo.ipynb in VS Code, pick the .venv kernel, and run the cells in order.
+
+Steps
+  1. Verify and load (run it before the talk).
+  2. One locked episode (fold 0, K = 1, draw 0, the first in the locked order): MIRAGE's call
+     and the size-only reference's call for every query. One draw; an illustration, not a result.
+  3. All 100 draws: Table I's development means, recomputed and checked.
+  4. Width and height of the 146 rare images: all that the size-only reference sees (Fig. 2).
+
+Source: https://github.com/Malnoad/Few-shot-rare-diseases (fm_demo.py; rebuild this package with
+python -I fm_demo.py package --out <zip>).
+"""
+
+
+def package(out: Path, attempt: Path | None = None) -> None:
+    """Write the demo package: code beside locked/<attempt>/, each archive checked against its pin first."""
+    if out.resolve().is_relative_to(HERE) or out.suffix != ".zip":
+        raise ValueError("write the package as a .zip outside the repository")
+    attempt = find_attempt(attempt)
+    receipt = prep.read_json(attempt / "receipt.json")
+    for name, digest in ph.PINNED.items():
+        if prep.sha256(attempt / name) != digest or ("/" not in name and receipt["files"][name]["sha256"] != digest):
+            raise ValueError(f"{name} differs from its pinned SHA256")
+    top = out.stem
+    with zipfile.ZipFile(out, "w") as z:
+        for name in PACKAGE_CODE:
+            z.write(HERE / name, f"{top}/{name}", compress_type=zipfile.ZIP_DEFLATED)
+        for name in PACKAGE_ATTEMPT:  # the archives are already compressed: stored as they are
+            z.write(attempt / name, f"{top}/locked/{ph.ATTEMPT}/{name}", compress_type=zipfile.ZIP_STORED)
+        z.writestr(f"{top}/README.txt", PACKAGE_README, compress_type=zipfile.ZIP_DEFLATED)
+        z.writestr(f"{top}/requirements-demo.txt", PACKAGE_REQUIREMENTS, compress_type=zipfile.ZIP_DEFLATED)
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.0f} MB): {len(PACKAGE_CODE)} code files, "
+          f"{len(PACKAGE_ATTEMPT)} locked files, README.txt, requirements-demo.txt")
+
+
 # ======================================================================== main ===
 def run(attempt: Path | None, pause: bool, plot: bool) -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -357,9 +428,14 @@ def main() -> None:
     live.add_argument("--plot", action="store_true", help="also draw step 4 in a window")
     book = commands.add_parser("notebook", help="write fm_demo.ipynb from this file")
     book.add_argument("--check", action="store_true", help="only check that the committed notebook is this output")
+    pack = commands.add_parser("package", help="zip the demo with its code and the locked archives")
+    pack.add_argument("--out", type=Path, required=True, help="the .zip to write, outside the repository")
+    pack.add_argument("--attempt", type=Path, help="locked attempt folder (default: as for run)")
     args = parser.parse_args()
     if args.command == "run":
         run(args.attempt, not args.no_pause, args.plot)
+    elif args.command == "package":
+        package(args.out, args.attempt)
     elif args.check:
         if not NOTEBOOK.exists() or NOTEBOOK.read_text(encoding="utf-8").replace("\r\n", "\n") != build():
             raise SystemExit(f"{NOTEBOOK.name} differs from fm_demo.py: rebuild it")

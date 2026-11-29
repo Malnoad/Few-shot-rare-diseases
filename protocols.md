@@ -870,6 +870,21 @@ results.
     - Tested: `tests/test_fm_demo.py`, and the notebook run in a fresh Jupyter kernel with the
       venv's packages. The Colab path (Drive mount and a clone of the public repository) is
       untested.
+  - 29 Nov, Lam confirmed the 5-page report as submitted ("We gonna confirm this version"). The
+    confirmed PDF is `retinal312.pdf`, built on Overleaf with pdfLaTeX from the upload package of
+    28 Nov (`report5.tex`, its five tables, both figures and the bibliography), SHA256
+    `22067f72ddb39b3590496158f0920a69adcf5699e059d50bf220abdbae79ff01`. Its text equals the
+    repository build of `report5.tex` character for character (whitespace aside), with the same
+    6 pages and page breaks. The PDF is not tracked; `report5.tex` stays its source.
+  - 29 Nov, the demo as a self-contained package (Lam: "Package demo into a .zip"):
+    `fm_demo.py package --out <zip>`, about 200 MB. It holds the demo, the locked code it imports, the
+    protocol text and the 12 locked files that `fm_posthoc.Study` checks, with a README and
+    pinned requirements (numpy, scipy, pillow, matplotlib).
+    - The demo now looks for `locked/` beside itself first.
+    - Tested from an empty folder with a new Python 3.12 environment installed from PyPI: the
+      terminal run and the notebook both match all 25 means.
+    - The first package left out the protocol text, which `load_lock` hashes. The clean test caught
+      it, and a unit test now checks for it.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 

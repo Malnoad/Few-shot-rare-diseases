@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -74,7 +75,24 @@ class Notebook(unittest.TestCase):
             ast.parse(text)
 
 
-@unittest.skipUnless(demo.PLACES[0].exists(), "laptop mirror of the locked attempt not present")
+class Package(unittest.TestCase):
+    def test_package_carries_the_whole_code_identity(self):
+        self.assertTrue(set(demo.prep.CODE_FILES) <= set(demo.PACKAGE_CODE))  # load_lock hashes every one,
+        self.assertIn(demo.prep.PROTOCOL, demo.PACKAGE_CODE)                  # and the protocol text
+        self.assertTrue(set(demo.ph.PINNED) <= set(demo.PACKAGE_ATTEMPT))     # Study checks every one
+        self.assertIn("receipt.json", demo.PACKAGE_ATTEMPT)
+        for name in demo.PACKAGE_CODE:
+            self.assertTrue((demo.HERE / name).is_file(), name)
+        self.assertEqual(demo.PLACES[0], demo.HERE / "locked" / demo.ph.ATTEMPT)  # a package finds its own copy first
+
+    def test_package_refuses_a_path_inside_the_repository(self):
+        with self.assertRaises(ValueError):
+            demo.package(demo.HERE / "fm_demo_package.zip")
+        with self.assertRaises(ValueError):
+            demo.package(Path(tempfile.gettempdir()) / "fm_demo_package.tar")
+
+
+@unittest.skipUnless(any((p / "receipt.json").exists() for p in demo.PLACES), "no copy of the locked attempt here")
 class LockedAttempt(unittest.TestCase):
     def test_every_table_one_mean_matches_the_locked_archive(self):
         with contextlib.redirect_stdout(io.StringIO()):
