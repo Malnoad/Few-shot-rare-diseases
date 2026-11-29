@@ -16,8 +16,8 @@ benchmark:
 
 **Frozen-model study.** The paper is *Image Size Alone Beats Frozen Foundation Models at One
 Shot*, in [`docs/report/fm_v1_paper/`](docs/report/fm_v1_paper/).
-- A rule that sees only image width and height scores 0.578 at K = 1. That is above all four
-  models; the best is MIRAGE at 0.495.
+- A rule that sees only image width and height scores 0.578 at K = 1. That is a higher mean
+  than all four models; the best is MIRAGE at 0.495 (unpaired means; no paired test was run).
 - MIRAGE has the highest development macro recall averaged over K (0.650; Inception-v3 0.534).
   It was the pre-registered nominee.
 - The results below are post hoc, each under a rule committed before its numbers:

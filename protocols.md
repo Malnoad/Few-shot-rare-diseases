@@ -885,6 +885,34 @@ results.
       terminal run and the notebook both match all 25 means.
     - The first package left out the protocol text, which `load_lock` hashes. The clean test caught
       it, and a unit test now checks for it.
+  - 29 Nov, after the harsh-examiner review (Claude Fable 5.2, read-only; review in
+    `D:/Few-shot/presentation_assets/examiner_2026-11-29.md`, outside the repository), Lam's
+    decisions. No number of record changed, and no rule was added.
+    - The headline uses mean-based wording. Size-only scored 0.578 at K = 1 against MIRAGE's 0.495,
+      both unpaired means, and no paired test was run. The examiner's informal paired check is not
+      a study number and is never quoted.
+    - The 5-page report's title becomes a question: "Does Image Size Alone Beat Frozen Foundation
+      Models at One Shot? A Pre-Registered Audit of a Rare Retinal OCT Benchmark". Lam asked for
+      wording between the agent's recommendation ("Outscores ... on Average") and how known papers
+      name such cases. Audits that test simple baselines often take a question title (Dacrema et
+      al. 2019, "Are We Really Making Much Progress?"; Tian et al. 2020, "... Is All You Need?"),
+      and the abstract gives the answer with its numbers. The extended paper (`main.tex`) keeps its
+      title for now.
+    - No paired test before 3 Dec. It is answered in Q&A as future work.
+    - `report5.tex` reopened for wording only, which supersedes the version confirmed this
+      morning:
+      - "beat" made mean-based in the abstract, discussion and conclusion;
+      - E3: "stayed ahead" now carries its means (0.096 to 0.124, from the frozen
+        `E3_development.csv`);
+      - the E1 fixed sentence is introduced as the rule's sentence and set in quotation marks
+        ("unrounded" before 0.0025);
+      - P10 names its SIFT keypoints, Lowe ratio 0.75 and RANSAC homography.
+      - Table IV was left as it is: the confirmed PDF shows no collision; the examiner's
+        "(raw content box)E1-M" came from extracted text.
+    - Still 6 pages (5 of text). The new upload package is `report5_overleaf_v2.zip`; Lam
+      re-confirms the PDF.
+    - `ipykernel` is installed in `D:/Few-shot/.venv` (23 new packages, none upgraded), so the
+      notebook runs in VS Code on the laptop.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 
