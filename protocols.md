@@ -854,6 +854,94 @@ results.
         - fixed: the binding texts are marked never edited;
         - fixed: the E1 bullet gives its 5th percentile;
         - fixed: smaller wording, a bibliography case and figure order.
+  - 28 Nov, the live demo for the talk (Lam: "Now we need a demo for our presentation"), built
+    from the presentation guide's plan (branch `t3/presentation-guide`, Part 6). No number of
+    record changed, and no rule was added.
+    - `fm_demo.py`, with `fm_demo.ipynb` generated from it. Four steps: verify and load the
+      locked attempt; one locked episode (fold 0, K = 1, draw 0, the first in the locked order);
+      all 100 draws; the image sizes of Fig. 2.
+    - It opens the study through `fm_posthoc.Study`, as every post hoc table does, and writes only
+      to a temporary folder. It reads no image, and needs no GPU or token.
+    - Step 3 recomputes all 25 development means of Table I: four encoders and the size-only
+      reference, at K = 1, 2, 4 and 8, and the K mean. Each one equals the locked results
+      archive (largest difference 2.2e-16). It takes about 10 s on the laptop.
+    - Step 2 shows one draw as an illustration, not a result. On that draw MIRAGE scores higher
+      than the size rule.
+    - Tested: `tests/test_fm_demo.py`, and the notebook run in a fresh Jupyter kernel with the
+      venv's packages. The Colab path (Drive mount and a clone of the public repository) is
+      untested.
+  - 29 Nov, Lam confirmed the 5-page report as submitted ("We gonna confirm this version"). The
+    confirmed PDF is `retinal312.pdf`, built on Overleaf with pdfLaTeX from the upload package of
+    28 Nov (`report5.tex`, its five tables, both figures and the bibliography), SHA256
+    `22067f72ddb39b3590496158f0920a69adcf5699e059d50bf220abdbae79ff01`. Its text equals the
+    repository build of `report5.tex` character for character (whitespace aside), with the same
+    6 pages and page breaks. The PDF is not tracked; `report5.tex` stays its source.
+  - 29 Nov, the demo as a self-contained package (Lam: "Package demo into a .zip"):
+    `fm_demo.py package --out <zip>`, about 200 MB. It holds the demo, the locked code it imports, the
+    protocol text and the 12 locked files that `fm_posthoc.Study` checks, with a README and
+    pinned requirements (numpy, scipy, pillow, matplotlib).
+    - The demo now looks for `locked/` beside itself first.
+    - Tested from an empty folder with a new Python 3.12 environment installed from PyPI: the
+      terminal run and the notebook both match all 25 means.
+    - The first package left out the protocol text, which `load_lock` hashes. The clean test caught
+      it, and a unit test now checks for it.
+  - 29 Nov, after the harsh-examiner review (Claude Fable 5.2, read-only; review in
+    `D:/Few-shot/presentation_assets/examiner_2026-11-29.md`, outside the repository), Lam's
+    decisions. No number of record changed, and no rule was added.
+    - The headline uses mean-based wording. Size-only scored 0.578 at K = 1 against MIRAGE's 0.495,
+      both unpaired means, and no paired test was run. The examiner's informal paired check is not
+      a study number and is never quoted.
+    - The 5-page report's title becomes a question: "Does Image Size Alone Beat Frozen Foundation
+      Models at One Shot? A Pre-Registered Audit of a Rare Retinal OCT Benchmark". Lam asked for
+      wording between the agent's recommendation ("Outscores ... on Average") and how known papers
+      name such cases. Audits that test simple baselines often take a question title (Dacrema et
+      al. 2019, "Are We Really Making Much Progress?"; Tian et al. 2020, "... Is All You Need?"),
+      and the abstract gives the answer with its numbers. The extended paper (`main.tex`) keeps its
+      title for now.
+    - No paired test before 3 Dec. It is answered in Q&A as future work.
+    - `report5.tex` reopened for wording only, which supersedes the version confirmed this
+      morning:
+      - "beat" made mean-based in the abstract, discussion and conclusion;
+      - E3: "stayed ahead" now carries its means (0.096 to 0.124, from the frozen
+        `E3_development.csv`);
+      - the E1 fixed sentence is introduced as the rule's sentence and set in quotation marks
+        ("unrounded" before 0.0025);
+      - P10 names its SIFT keypoints, Lowe ratio 0.75 and RANSAC homography.
+      - Table IV was left as it is: the confirmed PDF shows no collision; the examiner's
+        "(raw content box)E1-M" came from extracted text.
+    - Still 6 pages (5 of text). The new upload package is `report5_overleaf_v2.zip`; Lam
+      re-confirms the PDF.
+    - `ipykernel` is installed in `D:/Few-shot/.venv` (23 new packages, none upgraded), so the
+      notebook runs in VS Code on the laptop.
+  - 29 Nov, examiner round 2 (score about 8.0). Lam's choices: three additions to the report,
+    three talk items for the guide thread, the demo package as a GitHub release, and the merge
+    after the report changes. No number of record changed, and no rule was added. Every number
+    added to `report5.tex` comes from `main.tex` or a frozen table, and names its source.
+    - Table II note: a zero count has a cluster interval of 0.000–0.000, because a resampled zero
+      stays zero. MIRAGE's exact upper bounds are 0.022 (0 of 169) and 0.015 (0 of 250), from
+      P1, post hoc, `tables/p1_exact_bounds.tex`.
+    - Timing clause: the extraction times describe our code, not the architectures. Inception-v3
+      ran as an eager Keras call resizing each image twice (`fm_extract.py` l.312–316); the
+      others ran in PyTorch inference mode (l.444–448). The cause of the gap was not measured.
+    - Disclosures from `main.tex`:
+      - the pre-lock width-and-height check, 0.659 leave-one-out;
+      - E1's per-K 5th percentiles, −0.068, −0.034, +0.015 and +0.016;
+      - the optimistic nominee score, in Limitations;
+      - why size-only scores 0.500 on OCTID, in the Table III note;
+      - one E2 result, OCTDL: 187 to 306 of 332 normal scans failed per model, 98 in all four.
+    - To keep the text on 5 pages:
+      - the Software sentence no longer repeats the notebook pinning;
+      - the Phase 0 context clause and the E4 sentence are shorter, and E4's caveat now lives
+        only in the Discussion;
+      - the gap between top floats and text is 12 pt instead of about 20 pt.
+      The text, Acknowledgment and start of the references end on page 5 of 6. The new upload
+      package is `report5_overleaf_v3.zip`.
+    - The demo package is published as the `demo-v1` GitHub release, and the README links it. It
+      holds the code and locked archives with image features, file names and checksums. It has no
+      image, token or e-mail address (checked 29 Nov).
+    - Sent to the guide thread: a stronger F6 answer with no new number (size-only's 5th–95th
+      range at K = 1, 0.481–0.663, contains MIRAGE's 0.495), three new answers, a computer-vision
+      backup slide (t-SNE, CAM review, CycleGAN design, domain AUC), and Lam's own AI-use answer.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 
