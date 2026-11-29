@@ -913,6 +913,35 @@ results.
       re-confirms the PDF.
     - `ipykernel` is installed in `D:/Few-shot/.venv` (23 new packages, none upgraded), so the
       notebook runs in VS Code on the laptop.
+  - 29 Nov, examiner round 2 (score about 8.0). Lam's choices: three additions to the report,
+    three talk items for the guide thread, the demo package as a GitHub release, and the merge
+    after the report changes. No number of record changed, and no rule was added. Every number
+    added to `report5.tex` comes from `main.tex` or a frozen table, and names its source.
+    - Table II note: a zero count has a cluster interval of 0.000–0.000, because a resampled zero
+      stays zero. MIRAGE's exact upper bounds are 0.022 (0 of 169) and 0.015 (0 of 250), from
+      P1, post hoc, `tables/p1_exact_bounds.tex`.
+    - Timing clause: the extraction times describe our code, not the architectures. Inception-v3
+      ran as an eager Keras call resizing each image twice (`fm_extract.py` l.312–316); the
+      others ran in PyTorch inference mode (l.444–448). The cause of the gap was not measured.
+    - Disclosures from `main.tex`:
+      - the pre-lock width-and-height check, 0.659 leave-one-out;
+      - E1's per-K 5th percentiles, −0.068, −0.034, +0.015 and +0.016;
+      - the optimistic nominee score, in Limitations;
+      - why size-only scores 0.500 on OCTID, in the Table III note;
+      - one E2 result, OCTDL: 187 to 306 of 332 normal scans failed per model, 98 in all four.
+    - To keep the text on 5 pages:
+      - the Software sentence no longer repeats the notebook pinning;
+      - the Phase 0 context clause and the E4 sentence are shorter, and E4's caveat now lives
+        only in the Discussion;
+      - the gap between top floats and text is 12 pt instead of about 20 pt.
+      The text, Acknowledgment and start of the references end on page 5 of 6. The new upload
+      package is `report5_overleaf_v3.zip`.
+    - The demo package is published as the `demo-v1` GitHub release, and the README links it. It
+      holds the code and locked archives with image features, file names and checksums. It has no
+      image, token or e-mail address (checked 29 Nov).
+    - Sent to the guide thread: a stronger F6 answer with no new number (size-only's 5th–95th
+      range at K = 1, 0.481–0.663, contains MIRAGE's 0.495), three new answers, a computer-vision
+      backup slide (t-SNE, CAM review, CycleGAN design, domain AUC), and Lam's own AI-use answer.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 
