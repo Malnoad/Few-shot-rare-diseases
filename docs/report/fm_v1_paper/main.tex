@@ -111,7 +111,7 @@ We compare MIRAGE, RETFound and DINOv2 with frozen ImageNet Inception-v3, the ba
 
 MIRAGE was nominated. Its development macro recall, averaged over $K=1$, 2, 4 and 8, was 0.650 (the score it was nominated on, which the locked file calls optimistic), against 0.534 for Inception-v3.
 % src: ARC reports/nomination/nomination.json arms.MIRAGE.score 0.6497, arms.Inception.score 0.5339; "interpretation": "prespecified allocation rule; selected development score is optimistic"
-Image size alone scored 0.578 at $K=1$, a higher mean than every model; MIRAGE's mean was higher from $K=2$ (unpaired means; no paired model-minus-size-only row exists). RETFound stayed below the size-only reference at every $K$. DINOv2 and Inception-v3 passed it only at $K=4$ and 8, and the size-only mean over $K$ (0.569) is above both of their means (0.558 and 0.534).
+Image size alone scored 0.578 at $K=1$, a higher mean than every model; MIRAGE's mean was higher from $K=2$ (unpaired means). Paired on the same draws (P11; post hoc, rule fixed after first look, 1 December), size-only minus MIRAGE was not separated at $K=1$ (mean $+0.083$; 5th--95th percentile $-0.045$ to $+0.204$; 90 of 100 draws above 0) and favoured MIRAGE on the mean over $K$ ($-0.080$; $-0.158$ to $-0.019$); spreads over draws, not confidence intervals. RETFound stayed below the size-only reference at every $K$. DINOv2 and Inception-v3 passed it only at $K=4$ and 8, and the size-only mean over $K$ (0.569) is above both of their means (0.558 and 0.534).
 % src: ARC size_only_reference.csv lines 2-6 (0.578, 0.550, 0.560, 0.589; mean 0.569); nomination.json k_scores
 With its locked recipe on the published, frame-filling inputs, MIRAGE called 0 of 169 patient-disjoint Kermany normal scans rare, 4 of 206 OCTID and 30 of 332 OCTDL. Beside these, the same head called 41 of 102 OCTID CSC images and 11 of 102 OCTID MH images any rare class, and 3 of 39 OCTDL MH images (post hoc, R1). It called only 26 of the 332 OCTDL normal scans normal. Other models' false-rare rates, some lower than MIRAGE's, are in Section~\ref{sec:res-frr}.
 % src: ARC external_source_audit.csv lines 38, 52, 49, 50; PH R1_rare_beside_false_rare.csv lines 11-13; qualifier PR l.418-419; lower rates: same file lines 67 (Inception OCTDL 11) and 16 (RETFound OCTID 0)
@@ -572,22 +572,23 @@ The protocol (v1.0, 5 November 2026), amendments A1--A3 and the input-lock hashe
 % src: PR l.10-11, l.183; AM l.272-274 (A3 S-5); ARC approvals.json
 
 \section*{Data availability}
-The rare images are version 2 of Mendeley dataset btv6yrdbmv \cite{Yoo2021}; availability on the web gives no right to redistribute them. The common classes are from Kermany et al.\ \cite{Kermany2018}; external images from OCTID \cite{OCTID2020} and OCTDL \cite{OCTDL2024}. The locked results archive and the post hoc tables (one CSV per analysis, every row labelled) are released \todo{where: repository path or public archive}.
+The rare images are version 2 of Mendeley dataset btv6yrdbmv \cite{Yoo2021}; availability on the web gives no right to redistribute them. The common classes are from Kermany et al.\ \cite{Kermany2018}; external images from OCTID \cite{OCTID2020} and OCTDL \cite{OCTDL2024}. The post hoc tables (one CSV per analysis, every row labelled) are in the public repository (\url{https://github.com/Malnoad/Few-shot-rare-diseases}, \texttt{results/fm\_v1/}); the locked archives (input lock, cached features and locked results) are in its \texttt{demo-v1} release, which reruns Table~\ref{tab:dev} on a CPU. The images themselves are not redistributed.
 % src: PR l.59-62, l.383-384; PR section 10; PR l.233 (rule 3, everything released)
 
 \section*{Code availability}
-The locked study code is commit \texttt{2f48654} (input-lock SHA256 \texttt{2398\ldots c001c}); post hoc analyses are in \texttt{fm\_posthoc.py}, the G1 extraction code is commit \texttt{39c3d73} and its scoring commit \texttt{36dad48}. \todo{public archive of the exact locked code (e.g.\ Zenodo) and the repository's public or private status.}
+The locked study code is commit \texttt{2f48654} (input-lock SHA256 \texttt{2398\ldots c001c}); post hoc analyses are in \texttt{fm\_posthoc.py}, the G1 extraction code is commit \texttt{39c3d73} and its scoring commit \texttt{36dad48}. The repository is public (\url{https://github.com/Malnoad/Few-shot-rare-diseases}); the \texttt{demo-v1} release packages the locked code with the locked archives.
 % src: PR l.183, l.401-404; PR l.523-526 (section 11); claim ledger section 6
 
 \section*{Use of AI tools}
-\todo{draft wording; Lam to approve and to match the venue's policy.} AI agents (Claude Opus 5.5, Claude Fable 5.2, GPT-6.1 Sol, GPT-6.2 Sol, Gemini 4 Argon High, Gemini 4 Carbon, Gemini 4 Neon and Astra 6.2) helped write analysis code and tests, check numbers against their source files, review drafts adversarially and draft text. The authors set every rule, ran every GPU session, made every decision recorded in the protocol and its amendments, reviewed every result, and remain responsible for this work.
-% src: claim ledger section 6 (agents named in PR l.366, l.376; AM l.53, l.60, l.176-177; pre_rule/README.md l.8); PR HEAD 19 Nov "after the draft review" (Gemini 4 Carbon review, GPT 6.2 Sol numbers check); PR l.593 (Gemini 4 Neon evidence audit, 21 Nov); PR section 7 (what only Lam does)
+During the preparation of this work the authors used AI assistants to help write code, check numbers and edit the text. The authors reviewed all content and take full responsibility for it.
+% src: report5.tex Acknowledgment (Lam approved this wording for main.tex, 1 Dec 2026); the agents and their tasks are recorded in protocols.md and the claim ledger
 
 \section*{Ethics, funding, competing interests and acknowledgements}
-\todo{ethics statement (public, de-identified datasets; wording per venue), funding, competing interests and acknowledgements: Lam to supply.}
+Only public, de-identified datasets released for research were used; no new images were collected. No specific funding was received. The authors declare no competing interests.
+% src: Lam confirmed 1 Dec 2026
 
 \section*{Venue}
-\todo{venue not chosen (deferred since 13 Nov); page limit, reporting checklist (e.g.\ CLAIM 2024) and supplement format depend on it.}
+A course submission (3 December 2026), with the five-page report it accompanies; no journal or conference venue has been chosen.
 % src: PR l.527 (section 11); PR l.523
 
 \bibliographystyle{IEEEtran}
