@@ -127,20 +127,36 @@ def inner_splits(n: int, parts: int = 5) -> list[np.ndarray]:
     return [np.arange(n) % parts == p for p in range(parts)]
 
 
+class InnerCV:
+    """A 5-fold inner split of one fitting set, with each part's ridge decomposed once, so that every cue, every
+    shuffle and every penalty reuses it (the numbers are the same as refitting each time)."""
+
+    def __init__(self, x: np.ndarray):
+        self.x = np.asarray(x, dtype=np.float64)
+        self.parts = [(held, Ridge(self.x[~held])) for held in inner_splits(len(self.x))]
+
+    def r2s(self, y: np.ndarray, alphas: Sequence[float] = ALPHAS) -> np.ndarray:
+        """Pooled held-out R² of each penalty."""
+        predicted = np.zeros((len(alphas), len(y)))
+        for held, model in self.parts:
+            for a, alpha in enumerate(alphas):
+                w, b = model.coef(y[~held], alpha)
+                predicted[a, held] = self.x[held] @ w + b
+        return np.array([r2(y, p) for p in predicted])
+
+    def best_alpha(self, y: np.ndarray, alphas: Sequence[float] = ALPHAS) -> float:
+        """The penalty with the best inner held-out R² (the first in listed order on a tie)."""
+        return float(alphas[int(np.argmax(self.r2s(y, alphas)))])
+
+
 def inner_r2(x: np.ndarray, y: np.ndarray, alphas: Sequence[float] = ALPHAS) -> np.ndarray:
     """Pooled held-out R² of each penalty over a 5-fold inner split of (x, y)."""
-    predicted = np.zeros((len(alphas), len(y)))
-    for held in inner_splits(len(y)):
-        model = Ridge(x[~held])
-        for a, alpha in enumerate(alphas):
-            w, b = model.coef(y[~held], alpha)
-            predicted[a, held] = x[held] @ w + b
-    return np.array([r2(y, p) for p in predicted])
+    return InnerCV(x).r2s(y, alphas)
 
 
 def choose_alpha(x: np.ndarray, y: np.ndarray, alphas: Sequence[float] = ALPHAS) -> float:
     """The penalty with the best inner held-out R² (the first in listed order on a tie)."""
-    return float(alphas[int(np.argmax(inner_r2(x, y, alphas)))])
+    return InnerCV(x).best_alpha(y, alphas)
 
 
 def orthonormal(columns: np.ndarray, tol: float = 1e-10) -> np.ndarray:
@@ -251,12 +267,12 @@ def outer_probe(x: np.ndarray, y: np.ndarray, folds: np.ndarray, rng: np.random.
     by_class = np.zeros(len(y))
     for f in np.unique(folds):
         test, train = folds == f, folds != f
-        model = Ridge(x[train])
-        w, b = model.coef(y[train], choose_alpha(x[train], y[train]))
+        model, inner = Ridge(x[train]), InnerCV(x[train])
+        w, b = model.coef(y[train], inner.best_alpha(y[train]))
         predicted[test] = x[test] @ w + b
         for s in range(SHUFFLES):
             perm = rng.permutation(y[train])
-            w, b = model.coef(perm, choose_alpha(x[train], perm))
+            w, b = model.coef(perm, inner.best_alpha(perm))
             shuffled[s, test] = x[test] @ w + b
         if labels is not None:
             means = {c: y[train][labels[train] == c].mean() for c in np.unique(labels[train])}
@@ -268,11 +284,11 @@ def outer_probe(x: np.ndarray, y: np.ndarray, folds: np.ndarray, rng: np.random.
     return out
 
 
-def decodable(x: np.ndarray, y: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
+def decodable(inner: InnerCV, y: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
     """Held-out R² inside a fitting set (best over the penalty grid) and the 95th percentile of the same quantity
     with the cue shuffled (20 repeats): the stopping check of rule P12."""
-    real = float(inner_r2(x, y).max())
-    base = [float(inner_r2(x, rng.permutation(y)).max()) for _ in range(SHUFFLES)]
+    real = float(inner.r2s(y).max())
+    base = [float(inner.r2s(rng.permutation(y)).max()) for _ in range(SHUFFLES)]
     return real, float(np.percentile(base, 95))
 
 
@@ -333,14 +349,16 @@ def run_p12(d: demo.Demo, log: Callable[[str], None] = print) -> dict:
             basis = np.zeros((x_all.shape[1], 0))
             for r in range(1, MAX_ROUNDS + 1):
                 x_fit = project_out(x_fit0, basis)
-                directions = np.column_stack([Ridge(x_fit).coef(y_fit[:, c], choose_alpha(x_fit, y_fit[:, c]))[0]
+                model, inner = Ridge(x_fit), InnerCV(x_fit)
+                directions = np.column_stack([model.coef(y_fit[:, c], inner.best_alpha(y_fit[:, c]))[0]
                                               for c in range(len(CUES))])
                 basis = extend_basis(basis, directions)
                 projected = ev.Features(project_out(x_all, basis), feats.index)
                 for key, h in hits_for(d, arm, projected, episodes).items():
                     cue_hits[r][key] = h
-                checks = [decodable(project_out(x_fit0, basis), y_fit[:, c],
-                                    fm.stream(42, NS_SHUFFLE, m_index, c, 2, f, r)) for c in range(len(CUES))]
+                after = InnerCV(project_out(x_fit0, basis))
+                checks = [decodable(after, y_fit[:, c], fm.stream(42, NS_SHUFFLE, m_index, c, 2, f, r))
+                          for c in range(len(CUES))]
                 passed = all(real <= p95 for real, p95 in checks)
                 if passed and f not in stop_round:
                     stop_round[f] = r
@@ -390,8 +408,8 @@ def run_p12(d: demo.Demo, log: Callable[[str], None] = print) -> dict:
                                     note="cue still decodable after 5 rounds" if flagged else ""))
 
         # descriptive: directions fitted on Kermany (width, height, aspect ratio), one round, span control
-        ker_basis = orthonormal(np.column_stack([Ridge(x_ker).coef(cues_kermany[:, c],
-                                                                   choose_alpha(x_ker, cues_kermany[:, c]))[0]
+        ker_model, ker_inner = Ridge(x_ker), InnerCV(x_ker)
+        ker_basis = orthonormal(np.column_stack([ker_model.coef(cues_kermany[:, c], ker_inner.best_alpha(cues_kermany[:, c]))[0]
                                                  for c in range(len(KERMANY_CUES))]))
         ker_centred = x_ker - x_ker.mean(axis=0)
         ker_macro = per_draw_macro(hits_for(d, arm, ev.Features(project_out(x_all, ker_basis), feats.index)), totals)

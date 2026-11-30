@@ -1,0 +1,8 @@
+{
+ "rule": "P12 (protocols.md, commit ed5681a)",
+ "limits": "Post hoc (P12), written 1 Dec 2026 after all Phase-1 results and E1. Linear decodability is not use. Size and border differ by disease here, so removing them can also remove disease information. A drop beyond the random band is evidence that cue-correlated directions carried part of the score, not a measured share.",
+ "attempt": "final-20261113T170804Z",
+ "kermany_images": 5000,
+ "kermany_patient_ids": 1841,
+ "development_images": 124
+}
