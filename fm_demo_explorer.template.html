@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<!-- Template of the demo's explorer page. `fm_demo.py explorer --out <page.html>` fills the one data slot
+     below from the locked attempt (after the SHA256 checks) and writes a self-contained page that works
+     offline. The page shows any locked development episode in the width-height plane and the 100 draws
+     behind each Table I mean; on load it recomputes the 25 means and shows a red line if any differs.
+     An illustration built after the results; no paired statistic. Opened as it is, it shows nothing. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Episode explorer: image size against a frozen encoder</title>
+<style>
+  :root { --ink:#2b2d3a; --soft:#5b5d6e; --line:#d9d8e3; --bg:#f3f3f3; --card:#ffffff; --accent:#7b68b8;
+          --lav:#dedcfb; --size:#55545f; --bad:#c0392b; --ok:#1e8e5a; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Segoe UI", Arial, sans-serif;
+         font-size:clamp(14px, 2.05vh, 24px); display:grid; grid-template-rows:auto 1fr auto auto;
+         gap:0.8vh; padding:1.2vh 1.4vw; overflow:hidden; }
+  h1 { font-size:1.55em; margin:0; line-height:1.15; }
+  .sub { color:var(--soft); font-size:0.9em; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:1.5vw; flex-wrap:wrap; }
+  .controls { display:flex; align-items:center; gap:0.9vw; flex-wrap:wrap; font-size:0.88em; }
+  .ctl { display:flex; align-items:center; gap:0.35vw; }
+  .ctl > label { font-weight:700; font-size:0.82em; letter-spacing:0.04em; text-transform:uppercase; color:var(--soft); }
+  button, select { font:inherit; color:var(--ink); background:var(--card); border:1.5px solid var(--line);
+                   border-radius:0.5em; padding:0.2em 0.55em; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  button.wide { padding:0.2em 0.8em; font-weight:700; }
+  input[type=range] { width:9vw; accent-color:var(--accent); }
+  #drawNo { font-weight:700; min-width:2.2em; text-align:right; font-variant-numeric:tabular-nums; }
+  main { display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr); gap:1vw; min-height:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:0.8em; padding:0.9vh 0.9vw;
+          min-height:0; display:flex; flex-direction:column; }
+  .card h2 { font-size:1.02em; margin:0 0 0.3vh 0; }
+  .card h2 span { font-weight:400; color:var(--soft); }
+  .canvasbox { flex:1; min-height:0; position:relative; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .legend { color:var(--soft); font-size:0.82em; margin-top:0.3vh; }
+  #calls { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; }
+  .grp { display:grid; grid-template-columns:5.6em 1fr 3.2em; align-items:center; column-gap:0.5vw; row-gap:0.25vh;
+         padding:0.45vh 0; border-top:1px solid var(--line); }
+  .grp:first-child { border-top:none; }
+  .cname { grid-row:span 2; font-weight:700; font-size:1.05em; }
+  .cname small { display:block; font-weight:400; color:var(--soft); font-size:0.75em; }
+  .who { display:none; }
+  .sqs { display:flex; gap:3px; align-items:center; flex-wrap:nowrap; }
+  .tag { font-size:0.74em; color:var(--soft); width:5.6em; flex:none; }
+  .sq { width:var(--sq, 1.55em); height:var(--sq, 1.55em); border-radius:0.28em; display:flex; align-items:center; justify-content:center;
+        color:#fff; font-weight:700; font-size:calc(var(--sq, 1.55em) * 0.58); line-height:1; }
+  .sq.wrong { outline:2px solid var(--ink); outline-offset:-2px; }
+  .cnt { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  .epi { background:var(--lav); border-radius:0.6em; padding:0.6vh 0.7vw; margin-top:0.5vh; }
+  .epi b { font-size:1.25em; font-variant-numeric:tabular-nums; }
+  .epi small { color:var(--soft); display:block; }
+  #stripCard { height:23vh; }
+  @media (max-width:1150px), (max-height:700px) { .legend, .cname small, #stripNums { display:none; } #stripCard { height:21vh; } .grp { padding:0.1vh 0; row-gap:0; } .tag, .cnt { line-height:1.1; } }
+  body.poster { font-size:22px; grid-template-rows:1fr auto; padding:10px 12px; gap:10px; }
+  body.poster header, body.poster footer, body.poster #callsCard, body.poster .legend,
+  body.poster .card h2 span, body.poster #stripNums { display:none; }
+  body.poster main { grid-template-columns:1fr; }
+  body.poster #stripCard { height:34vh; }
+  /* the poster hides the footer and the calls panel, so it carries their labels and the check itself */
+  #posterNote { display:none; }
+  body.poster #posterNote { display:block; font-size:0.62em; color:var(--soft); line-height:1.3; }
+  #posterNote .ok { color:var(--ok); font-weight:700; } #posterNote .bad { color:#fff; background:var(--bad); font-weight:700; }
+  #stripHead { display:flex; justify-content:space-between; align-items:baseline; gap:1vw; flex-wrap:wrap; }
+  #stripHead .nums { font-weight:700; font-variant-numeric:tabular-nums; }
+  footer { display:flex; justify-content:space-between; gap:1vw; color:var(--soft); font-size:0.78em; flex-wrap:wrap; }
+  #check { font-weight:700; }
+  #check.ok { color:var(--ok); } #check.bad { color:#fff; background:var(--bad); padding:0 0.6em; border-radius:0.4em; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>What does image size alone decide?</h1>
+    <div class="sub">Any of the 2,000 locked development episodes. Nothing here is trained, and no image is read: only widths, heights and cached features.</div>
+  </div>
+  <div class="controls">
+    <div class="ctl"><label for="arm">Encoder</label><select id="arm"></select></div>
+    <div class="ctl"><label>Examples per disease (K)</label><span id="kBtns"></span></div>
+    <div class="ctl"><label>Fold</label><span id="fBtns"></span></div>
+    <div class="ctl"><label for="draw">Draw</label>
+      <button id="prev" title="previous draw">&#9664;</button>
+      <input type="range" id="draw" min="0" value="0" step="1">
+      <button id="next" title="next draw">&#9654;</button><span id="drawNo">0</span></div>
+    <button id="play" class="wide">Play 100 draws</button>
+    <button id="random" class="wide">Random</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="planeCard">
+    <h2>All that the size rule sees<span>: width and height, two numbers per image</span></h2>
+    <div class="canvasbox"><canvas id="plane"></canvas></div>
+    <div class="legend">Large outlined marker: a labelled example. Small marker: a held-out query, coloured by its true disease.
+      Tinted area: the disease the size rule answers there (nearest mean of the examples). A cross on a query: the size rule is wrong. Queries that share a place are nudged apart.</div>
+  </section>
+  <section class="card" id="callsCard">
+    <h2>What each rule calls the queries<span id="epName"></span></h2>
+    <div id="calls"></div>
+    <div class="legend">Each square is one query, coloured by the disease it was called. A dark frame with &#10005; is a wrong call.</div>
+    <div class="epi" id="epi"></div>
+  </section>
+</main>
+
+<section class="card" id="stripCard">
+  <div id="stripHead"><h2 id="stripTitle"></h2><div class="nums" id="stripNums"></div></div>
+  <div class="canvasbox"><canvas id="strip"></canvas></div>
+</section>
+<div id="posterNote"></div>
+
+<footer>
+  <div id="foot"></div>
+  <div id="check"></div>
+</footer>
+
+<script id="data">const D = /*__DATA__*/null;</script>
+<script id="core">
+// Pure functions: no page access, so they can be tested outside a browser.
+const Core = (() => {
+  const nC = D.classes.length;
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const labels = fold => D.queries[fold].map(i => D.images[i][0]);
+  const episode = (fold, ki, draw) => D.episodes[fold][ki][draw];
+  function hits(fold, ki, draw, row) {
+    const lab = labels(fold), calls = episode(fold, ki, draw).c[row];
+    const h = new Array(nC).fill(0), n = new Array(nC).fill(0);
+    lab.forEach((l, j) => { n[l] += 1; if (+calls[j] === l) h[l] += 1; });
+    return { h, n };
+  }
+  function macroEpisode(fold, ki, draw, row) {
+    const { h, n } = hits(fold, ki, draw, row);
+    return mean(h.map((x, i) => x / n[i]));
+  }
+  // One value per draw: right calls added over the five folds, per-class recall, then the class mean.
+  function drawScores(ki, row) {
+    const out = [];
+    for (let d = 0; d < D.draws; d++) {
+      const pooled = new Array(nC).fill(0);
+      for (let f = 0; f < D.folds.length; f++) hits(f, ki, d, row).h.forEach((x, i) => { pooled[i] += x; });
+      out.push(mean(pooled.map((x, i) => x / D.totals[i])));
+    }
+    return out;
+  }
+  function tableMeans(row) {
+    const per = D.ks.map((_, ki) => drawScores(ki, row));
+    const out = {};
+    D.ks.forEach((k, ki) => { out[String(k)] = mean(per[ki]); });
+    out.mean = mean(per[0].map((_, d) => mean(per.map(p => p[d]))));
+    return out;
+  }
+  // The size rule: the class whose mean labelled (width, height) is nearest; first class on exact ties.
+  function classMeans(fold, ki, draw) {
+    return episode(fold, ki, draw).s.map(g => [mean(g.map(i => D.images[i][1])), mean(g.map(i => D.images[i][2]))]);
+  }
+  function sizeCall(means, w, h) {
+    let best = 0, bestD = Infinity;
+    means.forEach((m, c) => { const d = (w - m[0]) ** 2 + (h - m[1]) ** 2; if (d < bestD) { bestD = d; best = c; } });
+    return best;
+  }
+  function r3(x) { return (Math.round(Number(x.toPrecision(12)) * 1000 + 1e-7) / 1000).toFixed(3); }
+  // Every mean recomputed here must equal Table I, and every printed label must be its rounding.
+  function check() {
+    let n = 0, bad = 0;
+    for (const row of Object.keys(D.locked)) {
+      const t = tableMeans(row);
+      for (const c of Object.keys(D.locked[row])) {
+        n += 1;
+        if (!(Math.abs(t[c] - D.locked[row][c]) <= 1e-9) || r3(D.locked[row][c]) !== D.shown[row][c]) bad += 1;
+      }
+    }
+    return { n, bad };
+  }
+  return { labels, episode, hits, macroEpisode, drawScores, tableMeans, classMeans, sizeCall, r3, check, mean };
+})();
+if (typeof module !== "undefined") module.exports = { D, Core };
+</script>
+<script id="page">
+if (typeof document !== "undefined") (() => {
+  const $ = id => document.getElementById(id);
+  const S = { arm: D.arms[0].key, fold: 0, ki: 0, draw: 0 };
+  const ARM_COL = "#7b68b8", SIZE_COL = "#55545f", INK = "#2b2d3a";
+  const SHAPES = ["o", "s", "^", "D", "v"];
+  const armName = key => D.arms.find(a => a.key === key).name.replace(/ \(.*\)$/, "");
+  let timer = null, checked = null;  // checked: Core.check(), computed once
+  const scoreCache = {};
+  const scores = (ki, row) => (scoreCache[ki + row] ??= Core.drawScores(ki, row));
+
+  // ---- controls (emptied first, so a page saved from a visual editor does not fill them twice)
+  ["arm", "kBtns", "fBtns"].forEach(id => { $(id).textContent = ""; });
+  D.arms.forEach(a => { const o = document.createElement("option"); o.value = a.key; o.textContent = a.name.replace(/ \(.*\)$/, ""); $("arm").append(o); });
+  D.ks.forEach((k, ki) => { const b = document.createElement("button"); b.textContent = k; b.onclick = () => set({ ki }); $("kBtns").append(b, " "); });
+  D.folds.forEach(f => { const b = document.createElement("button"); b.textContent = f; b.onclick = () => set({ fold: f }); $("fBtns").append(b, " "); });
+  $("draw").max = D.draws - 1;
+  $("arm").onchange = e => set({ arm: e.target.value });
+  $("draw").oninput = e => set({ draw: +e.target.value });
+  $("prev").onclick = () => set({ draw: (S.draw + D.draws - 1) % D.draws });
+  $("next").onclick = () => set({ draw: (S.draw + 1) % D.draws });
+  $("random").onclick = () => set({ fold: Math.floor(Math.random() * D.folds.length), ki: Math.floor(Math.random() * D.ks.length), draw: Math.floor(Math.random() * D.draws) });
+  $("play").onclick = () => {
+    if (timer) return stop();
+    let d = 0; set({ draw: 0 }); $("play").textContent = "Stop"; $("play").classList.add("on");
+    timer = setInterval(() => { d += 1; if (d >= D.draws) return stop(); set({ draw: d }, true); }, 90);
+  };
+  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play 100 draws"; $("play").classList.remove("on"); }
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "SELECT") return;
+    if (e.key === "ArrowRight") $("next").click(); else if (e.key === "ArrowLeft") $("prev").click();
+    else if (e.key === "ArrowUp") set({ ki: Math.min(D.ks.length - 1, S.ki + 1) });
+    else if (e.key === "ArrowDown") set({ ki: Math.max(0, S.ki - 1) });
+    else if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  });
+  function set(change, playing) { if (!playing && timer) stop(); Object.assign(S, change); render(); }
+
+  // ---- drawing helpers
+  function fit(canvas) {
+    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: r.width, h: r.height };
+  }
+  function marker(ctx, shape, x, y, r) {
+    ctx.beginPath();
+    if (shape === "o") ctx.arc(x, y, r, 0, 2 * Math.PI);
+    else if (shape === "s") ctx.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+    else if (shape === "^") { ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 1.1, y + r * 0.85); ctx.lineTo(x - r * 1.1, y + r * 0.85); ctx.closePath(); }
+    else if (shape === "v") { ctx.moveTo(x, y + r * 1.15); ctx.lineTo(x + r * 1.1, y - r * 0.85); ctx.lineTo(x - r * 1.1, y - r * 0.85); ctx.closePath(); }
+    else { ctx.moveTo(x, y - r * 1.25); ctx.lineTo(x + r * 1.05, y); ctx.lineTo(x, y + r * 1.25); ctx.lineTo(x - r * 1.05, y); ctx.closePath(); }
+  }
+  const fs = () => parseFloat(getComputedStyle(document.body).fontSize);
+
+  // ---- left: the width-height plane
+  const ws = D.images.map(i => i[1]), hs = D.images.map(i => i[2]);
+  const X0 = Math.floor((Math.min(...ws) - 25) / 10) * 10, X1 = Math.ceil((Math.max(...ws) + 25) / 10) * 10;
+  const Y0 = Math.floor((Math.min(...hs) - 25) / 10) * 10, Y1 = Math.ceil((Math.max(...hs) + 25) / 10) * 10;
+  function drawPlane() {
+    const { ctx, w, h } = fit($("plane")), f = fs();
+    const L = f * 3.4, B = f * 2.6, T = f * 0.4, R = f * 0.6;
+    const px = v => L + (v - X0) / (X1 - X0) * (w - L - R), py = v => h - B - (v - Y0) / (Y1 - Y0) * (h - B - T);
+    const means = Core.classMeans(S.fold, S.ki, S.draw), ep = Core.episode(S.fold, S.ki, S.draw);
+    // tinted areas: the size rule's answer at every point
+    const step = 4;
+    for (let x = L; x < w - R; x += step) for (let y = T; y < h - B; y += step) {
+      const vw = X0 + (x + step / 2 - L) / (w - L - R) * (X1 - X0), vh = Y0 + (h - B - y - step / 2) / (h - B - T) * (Y1 - Y0);
+      ctx.fillStyle = D.colors[Core.sizeCall(means, vw, vh)] + "30";
+      ctx.fillRect(x, y, Math.min(step, w - R - x), Math.min(step, h - B - y));
+    }
+    // axes
+    ctx.strokeStyle = "#8a8b99"; ctx.lineWidth = 1; ctx.fillStyle = "#5b5d6e"; ctx.font = `${f * 0.78}px "Segoe UI", Arial`;
+    ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, h - B); ctx.lineTo(w - R, h - B); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let v = Math.ceil(X0 / 50) * 50; v <= X1; v += 50) { ctx.fillText(v, px(v), h - B + f * 0.3); ctx.beginPath(); ctx.moveTo(px(v), h - B); ctx.lineTo(px(v), h - B + 4); ctx.stroke(); }
+    ctx.fillText("image width (pixels)", (L + w - R) / 2, h - B + f * 1.35);
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = Math.ceil(Y0 / 50) * 50; v <= Y1; v += 50) { ctx.fillText(v, L - f * 0.4, py(v)); ctx.beginPath(); ctx.moveTo(L - 4, py(v)); ctx.lineTo(L, py(v)); ctx.stroke(); }
+    ctx.save(); ctx.translate(f * 0.75, (T + h - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillText("image height (pixels)", 0, 0); ctx.restore();
+    // labelled examples first, so the queries that sit on them stay visible
+    const re = f * (D.ks[S.ki] === 1 ? 0.95 : D.ks[S.ki] === 2 ? 0.8 : 0.62);
+    ep.s.forEach((g, c) => g.forEach(id => {
+      const [, iw, ih] = D.images[id];
+      marker(ctx, SHAPES[c], px(iw), py(ih), re); ctx.fillStyle = D.colors[c] + "55"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+    }));
+    // queries; markers that would hide each other are nudged apart on screen (a few pixels)
+    const q = D.queries[S.fold], calls = ep.c[D.size], rq = f * 0.5, placed = [];
+    q.forEach((id, j) => {
+      const [c, iw, ih] = D.images[id];
+      let x = px(iw), y = py(ih), a = 0, rad = 0;
+      for (let n = 0; n < 60 && placed.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < (rq * 1.9) ** 2); n++) {
+        a += 2.4; rad += rq * 0.28; x = px(iw) + Math.cos(a) * rad; y = py(ih) + Math.sin(a) * rad;
+      }
+      placed.push([x, y]);
+      marker(ctx, SHAPES[c], x, y, rq); ctx.fillStyle = D.colors[c]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
+      if (+calls[j] !== c) {
+        const d = rq * 0.62;
+        for (const [col, lw] of [["#fff", 4.2], [INK, 2.2]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke(); }
+      }
+    });
+    ctx.font = `700 ${f * 0.88}px "Segoe UI", Arial`; ctx.textBaseline = "bottom"; ctx.textAlign = "left";
+    const boxes = [];
+    means.forEach((m, c) => {
+      const x = px(m[0]), y = py(m[1]);
+      if (D.ks[S.ki] > 1) { ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - f * 0.5, y); ctx.lineTo(x + f * 0.5, y); ctx.moveTo(x, y - f * 0.5); ctx.lineTo(x, y + f * 0.5); ctx.stroke(); }
+      const text = D.classes[c] + (D.ks[S.ki] > 1 ? " mean" : "");
+      const tw = ctx.measureText(text).width, tx = Math.min(x + f * 1.05, w - R - tw - 2);
+      let ty = Math.max(y - f * 0.75, T + f);
+      for (let n = 0; n < 6 && boxes.some(b => tx < b[0] + b[2] + 4 && tx + tw + 4 > b[0] && Math.abs(ty - b[1]) < f * 1.15); n++) ty += f * 1.2;
+      boxes.push([tx, ty, tw]);
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(tx - 3, ty - f * 1.0, tw + 6, f * 1.1);
+      ctx.fillStyle = INK; ctx.fillText(text, tx, ty);
+    });
+  }
+
+  // ---- right: the calls
+  function drawCalls() {
+    const lab = Core.labels(S.fold), ep = Core.episode(S.fold, S.ki, S.draw);
+    const rows = [[S.arm, armName(S.arm)], [D.size, "Image size"]];
+    const box = $("calls"); box.textContent = "";
+    // square size: the largest that lets five diseases x two rows fit the panel's height and the longest row its width
+    const f = fs(), most = Math.max(...D.classes.map((_, c) => lab.filter(l => l === c).length));
+    const byHeight = (box.clientHeight - D.classes.length * (0.9 * f)) / (D.classes.length * 2) - 3;
+    const byWidth = (box.clientWidth - (5.6 + 3.2 + 0.74 * 5.6) * f - 30) / most - 3;
+    box.style.setProperty("--sq", Math.max(10, Math.min(1.55 * f, byHeight, byWidth)) + "px");
+    D.classes.forEach((name, c) => {
+      const idx = lab.map((l, j) => l === c ? j : -1).filter(j => j >= 0);
+      const g = document.createElement("div"); g.className = "grp";
+      const cn = document.createElement("div"); cn.className = "cname"; cn.style.color = D.colors[c];
+      cn.innerHTML = `${name}<small>${idx.length} queries</small>`; g.append(cn);
+      rows.forEach(([row, label]) => {
+        const sq = document.createElement("div"); sq.className = "sqs";
+        const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = label; sq.append(tag);
+        let right = 0;
+        idx.forEach(j => {
+          const call = +ep.c[row][j], s = document.createElement("span"); s.className = "sq" + (call === c ? "" : " wrong");
+          s.style.background = D.colors[call]; s.title = `${D.images[D.queries[S.fold][j]][1]} x ${D.images[D.queries[S.fold][j]][2]}, called ${D.classes[call]}`;
+          if (call === c) right += 1; else s.textContent = "✕";
+          sq.append(s);
+        });
+        const cnt = document.createElement("div"); cnt.className = "cnt"; cnt.textContent = `${right} / ${idx.length}`;
+        g.append(sq, cnt);
+      });
+      box.append(g);
+    });
+    const k = D.ks[S.ki];
+    $("epName").textContent = `: fold ${S.fold}, K = ${k}, draw ${S.draw}`;
+    $("epi").innerHTML = `<small>This episode only (one draw, one fold): an illustration, not a result</small>` +
+      `${armName(S.arm)} <b>${Core.r3(Core.macroEpisode(S.fold, S.ki, S.draw, S.arm))}</b> &nbsp;&middot;&nbsp; image size <b>${Core.r3(Core.macroEpisode(S.fold, S.ki, S.draw, D.size))}</b> <span style="color:#5b5d6e">macro recall</span>`;
+  }
+
+  // ---- bottom: the 100 draws behind the Table I mean
+  function drawStrip() {
+    const { ctx, w, h } = fit($("strip")), f = fs(), k = D.ks[S.ki];
+    const L = f * 7.2, R = f * 1.2, B = f * 2.6, T = f * 0.2;
+    const lo = 0.15, hi = 0.95, px = v => L + (v - lo) / (hi - lo) * (w - L - R);
+    const rows = [[S.arm, armName(S.arm), ARM_COL], [D.size, "Image size", SIZE_COL]];
+    const rowH = (h - B - T) / rows.length, r = Math.max(2.5, f * 0.23);
+    ctx.font = `${f * 0.78}px "Segoe UI", Arial`; ctx.fillStyle = "#5b5d6e"; ctx.strokeStyle = "#c9c8d6"; ctx.lineWidth = 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let v = 0.2; v <= 0.9001; v += 0.1) { ctx.beginPath(); ctx.moveTo(px(v), T); ctx.lineTo(px(v), h - B); ctx.stroke(); ctx.fillText(v.toFixed(1), px(v), h - B + f * 0.25); }
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#8a8b99"; ctx.beginPath(); ctx.moveTo(px(0.2), T); ctx.lineTo(px(0.2), h - B); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillText("chance", px(0.2), h - B + f * 1.25);
+    rows.forEach(([row, label, col], i) => {
+      const mid = T + rowH * (i + 0.5), sc = scores(S.ki, row);
+      ctx.fillStyle = INK; ctx.font = `700 ${f * 0.9}px "Segoe UI", Arial`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(label, L - f * 0.6, mid - f * 0.5);
+      ctx.font = `${f * 0.82}px "Segoe UI", Arial`; ctx.fillStyle = "#5b5d6e";
+      ctx.fillText("mean " + D.shown[row][String(k)], L - f * 0.6, mid + f * 0.55);
+      // stack dots that share a column; the spacing shrinks until the tallest stack fits the row,
+      // so every draw keeps its own centre (dots may overlap, none is hidden)
+      const column = d => Math.round(px(sc[d]) / (r * 2)), tall = {};
+      sc.forEach((_, d) => { tall[column(d)] = (tall[column(d)] || 0) + 1; });
+      const most = Math.max(...Object.values(tall));
+      const step = Math.min(r * 2, (rowH - r * 2) / Math.max(1, 2 * Math.ceil((most - 1) / 2)));
+      const bins = {};
+      const order = sc.map((v, d) => d).sort((a, b) => (a === S.draw) - (b === S.draw));
+      order.forEach(d => {
+        const col0 = column(d), n = (bins[col0] = (bins[col0] || 0) + 1) - 1;
+        const off = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * step;
+        const x = col0 * r * 2, y = Math.max(T + i * rowH + r, Math.min(T + (i + 1) * rowH - r, mid + off));
+        ctx.beginPath(); ctx.arc(x, y, d === S.draw ? r * 1.7 : r, 0, 2 * Math.PI);
+        ctx.fillStyle = col + (d === S.draw ? "ff" : "66"); ctx.fill();
+        if (d === S.draw) { ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke(); }
+      });
+      const m = D.locked[row][String(k)];
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px(m), T + i * rowH + 2); ctx.lineTo(px(m), T + (i + 1) * rowH - 2); ctx.stroke();
+    });
+    $("stripTitle").innerHTML = `All 100 draws at K = ${k}<span>: one dot per draw (five folds pooled); the bar is the Table I mean (unpaired); ringed: draw ${S.draw}</span>`;
+    $("stripNums").textContent = "Image size against an encoder: unpaired means";
+    const c = (checked ??= Core.check());
+    $("posterNote").innerHTML = `Top: one episode (fold ${S.fold}, K = ${k}, draw ${S.draw}), an illustration, not a result. ` +
+      `Bottom: one dot per draw, the five folds pooled; bars: Table I means, unpaired; no paired test was run. ` +
+      `Built after the results from the locked files. ` + (c.bad ? `<span class="bad">CHECK FAILED: do not use.</span>`
+        : `<span class="ok">Checked: all ${c.n} means equal Table I.</span>`);
+  }
+
+  function render() {
+    $("arm").value = S.arm; $("draw").value = S.draw; $("drawNo").textContent = S.draw;
+    [...$("kBtns").querySelectorAll("button")].forEach((b, i) => b.classList.toggle("on", i === S.ki));
+    [...$("fBtns").querySelectorAll("button")].forEach((b, i) => b.classList.toggle("on", D.folds[i] === S.fold));
+    drawPlane(); drawCalls(); drawStrip();
+  }
+  new URLSearchParams(location.hash.slice(1)).forEach((v, key) => {
+    if (key === "poster" && v === "1") document.body.classList.add("poster");
+    if (key === "arm" && D.arms.some(a => a.key === v)) S.arm = v;
+    if (key === "fold" && D.folds.includes(+v)) S.fold = +v;
+    if (key === "k" && D.ks.includes(+v)) S.ki = D.ks.indexOf(+v);
+    if (key === "draw" && Number.isInteger(+v) && +v >= 0 && +v < D.draws) S.draw = +v;
+  });
+  const c = (checked ??= Core.check());
+  $("check").className = c.bad ? "bad" : "ok";
+  $("check").textContent = c.bad ? `CHECK FAILED: ${c.bad} of ${c.n} means differ from Table I. Do not present this page.`
+                                 : `Checked on load: all ${c.n} means computed in this page equal Table I.`;
+  $("foot").textContent = `Locked attempt ${D.attempt}; features cached 13 Nov 2026. Size against an encoder: unpaired means; no paired test was run. Illustration built after the results, from locked files.`;
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+</body>
+</html>

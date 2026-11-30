@@ -942,6 +942,29 @@ results.
     - Sent to the guide thread: a stronger F6 answer with no new number (size-only's 5th–95th
       range at K = 1, 0.481–0.663, contains MIRAGE's 0.495), three new answers, a computer-vision
       backup slide (t-SNE, CAM review, CycleGAN design, domain AUC), and Lam's own AI-use answer.
+  - 30 Nov, the demo becomes "page plus terminal" (Lam's choice after the examiner's demo review,
+    round 3 in `examiner_2026-11-29.md`). The examiner's prototype explorer page moves into the
+    repository: `fm_demo.py explorer --out <page.html>` fills `fm_demo_explorer.template.html`.
+    No number of record changed, and no rule was added.
+    - The page shows any of the 2,000 locked development episodes in the width-height plane, each
+      query's call by one encoder and by the size rule, and the 100 draws behind each Table I mean.
+      It embeds no image and shows no paired statistic; one episode is labelled an illustration.
+    - Its calls come from `arm_calls` and `size_calls` after the usual SHA256 checks. It is written
+      only if step 3's gate passes and the 25 means rebuilt from its own data equal the locked
+      archive; the page recomputes them again on load and shows a red line if any differs.
+    - Tested in `tests/test_fm_demo.py`: the rebuild on synthetic data with different labels per
+      fold; the template's one data slot and offline loading; and the page's own JavaScript, run
+      in Node, which rebuilds the same cells and flags a changed call or a retyped label. On the
+      locked attempt: all 25 means; the page's nearest-mean rule against the stored size call for
+      every query of the 2,000 episodes; and fold 0, K = 1, draw 0 at 0.597 (MIRAGE) and 0.450
+      (size), as the terminal prints.
+    - After an independent review, three changes to the examiner's template:
+      - the poster view used for slide 20 now carries the episode's name, "an illustration, not
+        a result", "unpaired" and the check line;
+      - stacked dots in the strip now shrink their spacing so every draw keeps its own centre
+        (before, up to 46 of 100 could be hidden at poster size);
+      - the check also compares every printed mean label with its rounding.
+    - The talk shows the page first, then the terminal's step 3 as the proof.
 
 ### Phase-1 controls E1–E4 (rules fixed 20 Nov 2026, before any E number)
 
