@@ -153,7 +153,8 @@ section 8):
 
 ```
 ├── fm_demo.py, fm_demo.ipynb   the talk's live demo: Table I's means recomputed on a CPU from the
-│                               cached features and checked against the locked archive (notebook generated)
+│                               cached features and checked against the locked archive (notebook generated);
+│                               `fm_demo.py explorer` fills fm_demo_explorer.template.html into a clickable page
 ├── docs/report/fm_v1_paper/make_tables.py, make_figures.py   the v1 paper's tables and figures
 ├── docs/report/fm_ieee/        the proposal paper and its 8 build, evidence and verification scripts
 ├── docs/report/weekly_figures_1121.py   figures of the 21 Nov weekly report

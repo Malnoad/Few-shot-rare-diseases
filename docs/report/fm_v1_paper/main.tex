@@ -111,7 +111,7 @@ We compare MIRAGE, RETFound and DINOv2 with frozen ImageNet Inception-v3, the ba
 
 MIRAGE was nominated. Its development macro recall, averaged over $K=1$, 2, 4 and 8, was 0.650 (the score it was nominated on, which the locked file calls optimistic), against 0.534 for Inception-v3.
 % src: ARC reports/nomination/nomination.json arms.MIRAGE.score 0.6497, arms.Inception.score 0.5339; "interpretation": "prespecified allocation rule; selected development score is optimistic"
-Image size alone scored 0.578 at $K=1$, a higher mean than every model; MIRAGE's mean was higher from $K=2$ (unpaired means; no paired model-minus-size-only row exists). RETFound stayed below the size-only reference at every $K$. DINOv2 and Inception-v3 passed it only at $K=4$ and 8, and the size-only mean over $K$ (0.569) is above both of their means (0.558 and 0.534).
+Image size alone scored 0.578 at $K=1$, a higher mean than every model; MIRAGE's mean was higher from $K=2$ (unpaired means). Paired on the same draws (P11; post hoc, rule fixed after first look, 1 December), size-only minus MIRAGE was not separated at $K=1$ (mean $+0.083$; 5th--95th percentile $-0.045$ to $+0.204$; 90 of 100 draws above 0) and favoured MIRAGE on the mean over $K$ ($-0.080$; $-0.158$ to $-0.019$); spreads over draws, not confidence intervals. RETFound stayed below the size-only reference at every $K$. DINOv2 and Inception-v3 passed it only at $K=4$ and 8, and the size-only mean over $K$ (0.569) is above both of their means (0.558 and 0.534).
 % src: ARC size_only_reference.csv lines 2-6 (0.578, 0.550, 0.560, 0.589; mean 0.569); nomination.json k_scores
 With its locked recipe on the published, frame-filling inputs, MIRAGE called 0 of 169 patient-disjoint Kermany normal scans rare, 4 of 206 OCTID and 30 of 332 OCTDL. Beside these, the same head called 41 of 102 OCTID CSC images and 11 of 102 OCTID MH images any rare class, and 3 of 39 OCTDL MH images (post hoc, R1). It called only 26 of the 332 OCTDL normal scans normal. Other models' false-rare rates, some lower than MIRAGE's, are in Section~\ref{sec:res-frr}.
 % src: ARC external_source_audit.csv lines 38, 52, 49, 50; PH R1_rare_beside_false_rare.csv lines 11-13; qualifier PR l.418-419; lower rates: same file lines 67 (Inception OCTDL 11) and 16 (RETFound OCTID 0)
@@ -141,8 +141,8 @@ Scoring against OCTID's \cite{OCTID2020} published labels, with its CSR class tr
 \label{sec:design}
 This is a pre-registered, shortcut-audited evaluation of frozen foundation models on a public rare-OCT benchmark. The protocol (v1.0, frozen 5 November 2026) and three dated amendments (A1--A3) were hashed with rosters, episodes, model identities and code into an input lock on 13 November 2026.
 % src: PR l.5-11, l.183 (lock SHA256 2398...c001c, code 2f48654); AM l.7, l.56, l.168
-The lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472); the approval of the lock, recorded at 09:11:48 UTC on 14 November before the first scoring file was written, already cites the record as published that day. \todo{exact Zenodo publication time: Lam reads it on the record (claim ledger C7, X11).}
-% src: ARC approvals.json recorded_utc 2026-11-14T09:11:48+00:00 and timestamp_record "Zenodo DOI 10.5281/zenodo.24206472, published 2026-11-14"; ZIP entry times approvals.json 09:11:48, first runs/ entry 09:11:52; PR l.183 (record created 13 Nov 19:53 UTC)
+The lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472): the record was created at 19:53:17 UTC on 13 November 2026 (publication date 13 November), before the approval of the lock, recorded at 09:11:48 UTC on 14 November, and before the first scoring file was written.
+% src: Zenodo API record 24206472 "created" 2026-11-13T19:53:17.162703+00:00, "publication_date" 2026-11-13 (read by Lam 1 Dec 2026); ARC approvals.json recorded_utc 2026-11-14T09:11:48+00:00 and timestamp_record "Zenodo DOI 10.5281/zenodo.24206472, published 2026-11-14"; ZIP entry times approvals.json 09:11:48, first runs/ entry 09:11:52; PR l.183 (record created 13 Nov 19:53 UTC)
 The comparison is descriptive; we make no causal or clinical claim.
 % src: PR l.26-27
 
@@ -464,6 +464,35 @@ In the nine-way audit (Table~\ref{tab:e1g}), MIRAGE under E1-M called none of th
 \end{table*}
 \fi
 
+\subsubsection{P11 and P12 (rules committed 1 December 2026, after the results)}
+\emph{Post hoc. Both rules were written on 1 December 2026, after every Phase-1 result, and committed before their numbers (P11 commit d2d6ba4, P12 commit ed5681a; computed de54580 and 1547c34). Neither replaces a locked or E result. Code \texttt{fm\_posthoc\_dec.py}; outputs \texttt{results/fm\_v1/posthoc\_dec/}.}
+
+\textbf{P11, paired size-only against each model (Table~\ref{tab:p11}).} Rule fixed after first look: it was written after the locked results, after an outside reviewer's informal paired check and after the demo page had shown both arms draw by draw. Per draw, size-only minus the model in the Table~\ref{tab:dev} unit; spreads over the 100 draws, not confidence intervals. The words were fixed in the rule for size-only minus MIRAGE at $K=1$ and on the mean over $K$: not separated at $K=1$ (mean $+0.083$; 5th--95th percentile $-0.045$ to $+0.204$; 90 of 100 draws above 0), and MIRAGE ahead on the mean over $K$ ($-0.080$; $-0.158$ to $-0.019$). The other rows are descriptive.
+
+\textbf{P12, cue probe and removal (Tables~\ref{tab:p12probe}--\ref{tab:p12rounds}).} Ridge probes from the frozen features to log width, log height, aspect ratio and border share, cross-validated on the locked development folds and on the 5,000 cached Kermany images in patient-grouped folds, against a shuffled baseline and, on development, the disease alone. Every model's features encode size and border; border share is recovered well beyond what the disease explains ($R^2$ 0.35 to 0.73, against 0.06). The removal step fitted size and border directions on the other four folds only, projected them out of every feature round by round until no cue was decodable beyond its shuffled baseline inside the fitting images (at most five rounds), and reran the locked prototype evaluation. Removing them cost MIRAGE 0.061 and RETFound 0.062 on the mean over $K$, beyond the 5th percentile of 20 random removals; for MIRAGE not at $K=1$ and 2. RETFound's random removals raised its recall (up to $+0.107$ at $K=8$), so its band sits above zero; E3 also found RETFound sensitive to its input normalisation. The random removals, drawn from the span of the fitting features, removed 2 to 10 times more variance than the cue directions (Table~\ref{tab:p12rounds}), so a ``within the random band'' word cannot be read either way. Size directions fitted on Kermany, where size is not tied to disease, changed rare recall by at most 0.002 at any $K$. The drop may therefore be disease information that travels with size. Linear decodability is not use: P12 does not show that any model uses these cues.
+
+\begin{table}[t]
+\caption{Post hoc (P11; rule committed 1 Dec 2026, rule fixed after first look). Size-only minus each model, development macro recall per draw (five folds pooled), over 100 draws: spreads over draws, not confidence intervals. Words only on the two primary rows.}
+\label{tab:p11}
+\resizebox{\columnwidth}{!}{\input{tables_dec/p11_paired.tex}}
+\end{table}
+\begin{table*}[t]
+\caption{Post hoc (P12; rule committed 1 Dec 2026): ridge probes from frozen features to image cues. Cross-validated $R^2$; shuffled baseline 20 repeats (mean and 95th percentile); ``disease alone'' predicts each image's cue by the mean of its class in the training part. Linear decodability is not use.}
+\label{tab:p12probe}
+\resizebox{\textwidth}{!}{\input{tables_dec/p12_probe.tex}}
+\end{table*}
+\begin{table*}[t]
+\caption{Post hoc (P12): development macro recall after removing the cue directions minus the locked recall (mean over 100 draws, five folds pooled), against the 5th and 95th percentiles of 20 random removals with the same number of directions. Rare: directions fitted on the other folds, each fold at its stopping round. Kermany: size directions fitted on the cached Kermany images, one round (descriptive; they remove 0.1 to 0.5\% of the Kermany features' variance). The random removals took 2 to 10 times more variance than the cue directions (Table~\ref{tab:p12rounds}).}
+\label{tab:p12removal}
+\resizebox{\textwidth}{!}{\input{tables_dec/p12_removal.tex}}
+\end{table*}
+\begin{table}[t]
+\caption{Post hoc (P12): per removal round, the mean over the five folds of the share of the fitting images' feature variance removed by the cue directions and by the random control, and how many folds stopped at that round.}
+\label{tab:p12rounds}
+\resizebox{\columnwidth}{!}{\input{tables_dec/p12_rounds.tex}}
+\end{table}
+% src: results/fm_v1/posthoc_dec/P11_paired_size_minus_model.csv, P12_probe.csv, P12_removal.csv, P12_rounds.csv (tables_dec/ generated by fm_posthoc_dec.py tex, formatting only); rules protocols.md P11 and P12; Lam approved P11 and P12 for use on 1 Dec 2026 after the examiner's checks
+
 \section{Discussion}
 \label{sec:discussion}
 \subsection{What the results show}
@@ -568,26 +597,27 @@ On the rare-OCT benchmark of Yoo et al., image width and height alone scored abo
 % src: as in Sections IV-B, IV-C, IV-F and V (ARC nomination.json; size_only_reference.csv; external_source_audit.csv; R1); PH E1d_success.csv; E1g_nine_way.csv (OCTDL NORMAL locked/E1-M: MIRAGE 30/261, Inception 11/94, RETFound 18/131, DINOv2 141/80); E3_development.csv (RETFound R-norm05); E4a_fewshot_source_test.csv (E1-M K mean, models, 0.7867-0.9964, as in Section V); MIRAGE K=1 0.4948 (E1b_development.csv line 42); P10_matched_pairs.csv (4 hold-out images); PR@77d16a4 "Phase-1 verdicts". Draft 21 Nov, reordered audit-first 23 Nov; kept 24 Nov (PR change log 24 Nov).
 
 \section*{Registration}
-The protocol (v1.0, 5 November 2026), amendments A1--A3 and the input-lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472) before any score of this study. \todo{state the exact publication time from the Zenodo record (A3 S-5: ``the report states which was done and when'').}
+The protocol (v1.0, 5 November 2026), amendments A1--A3 and the input-lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472) before any score of this study; the record was created at 19:53:17 UTC on 13 November 2026.
 % src: PR l.10-11, l.183; AM l.272-274 (A3 S-5); ARC approvals.json
 
 \section*{Data availability}
-The rare images are version 2 of Mendeley dataset btv6yrdbmv \cite{Yoo2021}; availability on the web gives no right to redistribute them. The common classes are from Kermany et al.\ \cite{Kermany2018}; external images from OCTID \cite{OCTID2020} and OCTDL \cite{OCTDL2024}. The locked results archive and the post hoc tables (one CSV per analysis, every row labelled) are released \todo{where: repository path or public archive}.
+The rare images are version 2 of Mendeley dataset btv6yrdbmv \cite{Yoo2021}; availability on the web gives no right to redistribute them. The common classes are from Kermany et al.\ \cite{Kermany2018}; external images from OCTID \cite{OCTID2020} and OCTDL \cite{OCTDL2024}. The post hoc tables (one CSV per analysis, every row labelled) are in the public repository (\url{https://github.com/Malnoad/Few-shot-rare-diseases}, \texttt{results/fm\_v1/}); the locked archives (input lock, cached features and locked results) are in its \texttt{demo-v1} release, which reruns Table~\ref{tab:dev} on a CPU. The images themselves are not redistributed.
 % src: PR l.59-62, l.383-384; PR section 10; PR l.233 (rule 3, everything released)
 
 \section*{Code availability}
-The locked study code is commit \texttt{2f48654} (input-lock SHA256 \texttt{2398\ldots c001c}); post hoc analyses are in \texttt{fm\_posthoc.py}, the G1 extraction code is commit \texttt{39c3d73} and its scoring commit \texttt{36dad48}. \todo{public archive of the exact locked code (e.g.\ Zenodo) and the repository's public or private status.}
+The locked study code is commit \texttt{2f48654} (input-lock SHA256 \texttt{2398\ldots c001c}); post hoc analyses are in \texttt{fm\_posthoc.py}, the G1 extraction code is commit \texttt{39c3d73} and its scoring commit \texttt{36dad48}. The repository is public (\url{https://github.com/Malnoad/Few-shot-rare-diseases}); the \texttt{demo-v1} release packages the locked code with the locked archives.
 % src: PR l.183, l.401-404; PR l.523-526 (section 11); claim ledger section 6
 
 \section*{Use of AI tools}
-\todo{draft wording; Lam to approve and to match the venue's policy.} AI agents (Claude Opus 5.5, Claude Fable 5.2, GPT-6.1 Sol, GPT-6.2 Sol, Gemini 4 Argon High, Gemini 4 Carbon, Gemini 4 Neon and Astra 6.2) helped write analysis code and tests, check numbers against their source files, review drafts adversarially and draft text. The authors set every rule, ran every GPU session, made every decision recorded in the protocol and its amendments, reviewed every result, and remain responsible for this work.
-% src: claim ledger section 6 (agents named in PR l.366, l.376; AM l.53, l.60, l.176-177; pre_rule/README.md l.8); PR HEAD 19 Nov "after the draft review" (Gemini 4 Carbon review, GPT 6.2 Sol numbers check); PR l.593 (Gemini 4 Neon evidence audit, 21 Nov); PR section 7 (what only Lam does)
+During the preparation of this work the authors used AI assistants to help write code, check numbers and edit the text. The authors reviewed all content and take full responsibility for it.
+% src: report5.tex Acknowledgment (Lam approved this wording for main.tex, 1 Dec 2026); the agents and their tasks are recorded in protocols.md and the claim ledger
 
 \section*{Ethics, funding, competing interests and acknowledgements}
-\todo{ethics statement (public, de-identified datasets; wording per venue), funding, competing interests and acknowledgements: Lam to supply.}
+Only public, de-identified datasets released for research were used; no new images were collected. No specific funding was received. The authors declare no competing interests.
+% src: Lam confirmed 1 Dec 2026
 
 \section*{Venue}
-\todo{venue not chosen (deferred since 13 Nov); page limit, reporting checklist (e.g.\ CLAIM 2024) and supplement format depend on it.}
+A course submission (3 December 2026), with the five-page report it accompanies; no journal or conference venue has been chosen.
 % src: PR l.527 (section 11); PR l.523
 
 \bibliographystyle{IEEEtran}

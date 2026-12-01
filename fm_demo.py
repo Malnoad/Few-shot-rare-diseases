@@ -18,9 +18,17 @@ Steps (the cells of fm_demo.ipynb):
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py notebook       # write fm_demo.ipynb
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py notebook --check
     D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py package --out <outside the repo>/fm_demo_package.zip
+    D:/Few-shot/.venv/Scripts/python.exe -I fm_demo.py explorer --out <folder>/demo_explorer.html
 
 The package holds this file, its notebook, the locked code it imports and the locked archives, with a
 README.txt; it runs offline on any computer with Python 3.12.
+
+The explorer page (added 30 Nov 2026, from the examiner's prototype; Lam chose "page plus terminal")
+shows any of the 2,000 locked development episodes in the width-height plane, each query's call by
+one encoder and by the size rule, and the 100 draws behind each Table I mean. Its calls come from
+arm_calls and size_calls after the same SHA256 checks; it is written only if the 25 means rebuilt from
+its own data equal the locked archive, and the page recomputes them again on load. An illustration
+built after the results: it embeds no image and shows no paired statistic.
 """
 from __future__ import annotations
 
@@ -56,7 +64,10 @@ PLACES = (HERE / "locked" / ph.ATTEMPT,                                    # bes
 # The demo package: this file, its notebook, fm_posthoc.py, the protocol text and every file of the lock's
 # code identity (fm_prepare.PROTOCOL and CODE_FILES, both hashed by load_lock), plus the locked archives
 # fm_posthoc.Study verifies.
-PACKAGE_CODE = ("fm_demo.py", "fm_demo.ipynb", "fm_posthoc.py", prep.PROTOCOL, *prep.CODE_FILES)
+EXPLORER_TEMPLATE = HERE / "fm_demo_explorer.template.html"
+EXPLORER_SLOT = "/*__DATA__*/null"  # the template's one data slot
+PACKAGE_CODE = ("fm_demo.py", "fm_demo.ipynb", EXPLORER_TEMPLATE.name, "fm_posthoc.py", prep.PROTOCOL,
+                *prep.CODE_FILES)
 PACKAGE_ATTEMPT = ("receipt.json", *ph.PINNED)
 PACKAGE_REQUIREMENTS = "numpy==2.5.4\nscipy==1.18.1\npillow==13.0.0\nmatplotlib==3.11.2\n"  # the laptop venv's
 ARMS = ("MIRAGE", "DINOv2", "Inception", "RETFound")  # Table I order
@@ -163,6 +174,36 @@ def episode_text(episode: ev.Episode, sizes: Mapping[str, tuple[int, int]], arm:
         lines.append(f"  {label:10} {size(episode.queries[i]):>11}   {arm} {ac:10} {RIGHT if ac == label else WRONG}"
                      f"   size {sc:10} {RIGHT if sc == label else WRONG}")
     return "\n".join(lines)
+
+
+def payload_means(data: Mapping) -> dict[str, dict]:
+    """Table I's means rebuilt from the explorer page's own data, the way the page does it on load.
+
+    data["episodes"][fold][K][draw]["c"][row] holds one digit per query of that fold: the class each
+    query was called. data["queries"][fold] lists the fold's queries as indices into data["images"],
+    whose first field is the true class.
+    """
+    totals = np.asarray(data["totals"])
+    out = {}
+    for row in [*(arm["key"] for arm in data["arms"]), data["size"]]:
+        hits = {}
+        for fold, ids, per_k in zip(data["folds"], data["queries"], data["episodes"], strict=True):
+            labels = [data["images"][i][0] for i in ids]
+            for k, per_draw in zip(data["ks"], per_k, strict=True):
+                for draw, ep in enumerate(per_draw):
+                    h = np.zeros(len(data["classes"]), dtype=np.int64)
+                    for label, call in zip(labels, ep["c"][row], strict=True):
+                        h[label] += label == int(call)
+                    hits[fold, k, draw] = h
+        out[row] = pooled_means(hits, totals, data["ks"])
+    return out
+
+
+def explorer_page(template: str, data: Mapping) -> str:
+    """The template with the data in its one slot. "</" is escaped so that no string can close the script."""
+    if template.count(EXPLORER_SLOT) != 1:
+        raise ValueError("the explorer template needs exactly one data slot")
+    return template.replace(EXPLORER_SLOT, json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
 
 
 # ========================================================================= I/O ===
@@ -291,6 +332,66 @@ def plot_sizes(demo: Demo) -> None:
     plt.show()
 
 
+def explorer_data(demo: Demo) -> dict:
+    """The explorer page's data: every image of the development episodes (class, width, height, file),
+    each fold's queries, and every episode's supports and calls for each arm and the size rule.
+
+    Two checks, or nothing is returned: step 3's gate (the recomputed means equal the locked archive),
+    and the same 25 means rebuilt from this data alone (payload_means).
+    """
+    sizes = demo.study.sizes
+    arms = list(demo.features)
+    paths = sorted({p for e in demo.development for p in (*e.queries, *(q for group in e.supports for q in group))})
+    index = {p: i for i, p in enumerate(paths)}
+    label_of = {}
+    for e in demo.development:
+        label_of.update(zip(e.queries, e.labels))
+        label_of.update((p, label) for label, group in zip(fm.RARE, e.supports) for p in group)
+    images = [[fm.RARE.index(label_of[p]), int(sizes[p][0]), int(sizes[p][1]), p.removeprefix("data/raw/rare/")]
+              for p in paths]
+    folds, draws = sorted({e.fold for e in demo.development}), sorted({e.draw for e in demo.development})
+    if folds != list(range(len(folds))) or draws != list(range(len(draws))):
+        raise ValueError("the page indexes folds and draws from 0 without gaps")
+    queries: dict[int, list[int]] = {}
+    episodes = {}
+    for e in demo.development:
+        if queries.setdefault(e.fold, [index[p] for p in e.queries]) != [index[p] for p in e.queries]:
+            raise ValueError("a fold's episodes do not share one query list")
+        calls = {arm: arm_calls(demo, e, arm) for arm in arms} | {SIZE: size_calls(demo, e)}
+        episodes[e.fold, e.k, e.draw] = dict(s=[[index[p] for p in group] for group in e.supports],
+                                             c={row: "".join(str(fm.RARE.index(c)) for c in cs)
+                                                for row, cs in calls.items()})
+    totals = query_totals(demo.development)
+    reference = locked(demo)
+    if not all(gap <= TOLERANCE for *_, gap in differences(recompute(demo), reference)):
+        raise ValueError("recomputed means differ from the locked results archive")
+    data = dict(
+        classes=list(fm.RARE), colors=[COLORS[c] for c in fm.RARE],
+        arms=[dict(key=a, name=NAMES[a]) for a in arms], size=SIZE,
+        ks=list(fm.K_DEV), folds=folds, draws=len(draws), totals=[int(t) for t in totals],
+        images=images, queries=[queries[f] for f in folds],
+        episodes=[[[episodes[f, k, d] for d in draws] for k in fm.K_DEV] for f in folds],
+        locked={row: {str(c): reference[row][c] for c in COLUMNS} for row in reference},
+        shown={row: {str(c): r3(reference[row][c]) for c in COLUMNS} for row in reference},
+        attempt=ph.ATTEMPT,
+    )
+    if not all(gap <= TOLERANCE for *_, gap in differences(payload_means(data), reference)):
+        raise ValueError("the page's data do not rebuild Table I")
+    return data
+
+
+def explorer(out: Path, attempt: Path | None = None) -> None:
+    """Write the explorer page: one self-contained .html file that works offline."""
+    if out.suffix != ".html":
+        raise ValueError("write the explorer page as an .html file")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    demo = open_demo(attempt)
+    data = explorer_data(demo)
+    out.write_text(explorer_page(EXPLORER_TEMPLATE.read_text(encoding="utf-8"), data), encoding="utf-8", newline="\n")
+    print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB): {len(data['images'])} images, "
+          f"{len(demo.development):,} episodes; all 25 means rebuilt from the page's data equal the locked archive")
+
+
 # ==================================================================== notebook ===
 INTRO = r"""# Live demo: Table I from the cached features, on a CPU
 
@@ -365,6 +466,10 @@ Run as a notebook
   pip install ipykernel              (or: pip install notebook, then: jupyter notebook)
   Open fm_demo.ipynb in VS Code, pick the .venv kernel, and run the cells in order.
 
+Clickable explorer page (any locked episode, and the 100 draws behind each mean)
+  python -I fm_demo.py explorer --out demo_explorer.html
+  Open demo_explorer.html in a browser; the green line at the bottom right confirms its check.
+
 Steps
   1. Verify and load (run it before the talk).
   2. One locked episode (fold 0, K = 1, draw 0, the first in the locked order): MIRAGE's call
@@ -431,11 +536,16 @@ def main() -> None:
     pack = commands.add_parser("package", help="zip the demo with its code and the locked archives")
     pack.add_argument("--out", type=Path, required=True, help="the .zip to write, outside the repository")
     pack.add_argument("--attempt", type=Path, help="locked attempt folder (default: as for run)")
+    page = commands.add_parser("explorer", help="write the clickable explorer page (one offline .html file)")
+    page.add_argument("--out", type=Path, required=True, help="the .html file to write")
+    page.add_argument("--attempt", type=Path, help="locked attempt folder (default: as for run)")
     args = parser.parse_args()
     if args.command == "run":
         run(args.attempt, not args.no_pause, args.plot)
     elif args.command == "package":
         package(args.out, args.attempt)
+    elif args.command == "explorer":
+        explorer(args.out, args.attempt)
     elif args.check:
         if not NOTEBOOK.exists() or NOTEBOOK.read_text(encoding="utf-8").replace("\r\n", "\n") != build():
             raise SystemExit(f"{NOTEBOOK.name} differs from fm_demo.py: rebuild it")

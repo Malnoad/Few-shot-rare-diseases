@@ -1,0 +1,7 @@
+{
+ "rule": "P11 (protocols.md, commit d2d6ba4)",
+ "gate_largest_difference": 2.220446049250313e-16,
+ "disclosure": "Post hoc (P11), rule fixed after first look: written 1 Dec 2026 after the Phase-1 results, the examiner's informal paired check of 29 Nov and the demo page of 30 Nov, which showed both arms' per-draw values. A spread over support draws, not a confidence interval.",
+ "attempt": "final-20261113T170804Z",
+ "rows": 20
+}
