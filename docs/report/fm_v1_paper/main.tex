@@ -141,8 +141,8 @@ Scoring against OCTID's \cite{OCTID2020} published labels, with its CSR class tr
 \label{sec:design}
 This is a pre-registered, shortcut-audited evaluation of frozen foundation models on a public rare-OCT benchmark. The protocol (v1.0, frozen 5 November 2026) and three dated amendments (A1--A3) were hashed with rosters, episodes, model identities and code into an input lock on 13 November 2026.
 % src: PR l.5-11, l.183 (lock SHA256 2398...c001c, code 2f48654); AM l.7, l.56, l.168
-The lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472); the approval of the lock, recorded at 09:11:48 UTC on 14 November before the first scoring file was written, already cites the record as published that day. \todo{exact Zenodo publication time: Lam reads it on the record (claim ledger C7, X11).}
-% src: ARC approvals.json recorded_utc 2026-11-14T09:11:48+00:00 and timestamp_record "Zenodo DOI 10.5281/zenodo.24206472, published 2026-11-14"; ZIP entry times approvals.json 09:11:48, first runs/ entry 09:11:52; PR l.183 (record created 13 Nov 19:53 UTC)
+The lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472): the record was created at 19:53:17 UTC on 13 November 2026 (publication date 13 November), before the approval of the lock, recorded at 09:11:48 UTC on 14 November, and before the first scoring file was written.
+% src: Zenodo API record 24206472 "created" 2026-11-13T19:53:17.162703+00:00, "publication_date" 2026-11-13 (read by Lam 1 Dec 2026); ARC approvals.json recorded_utc 2026-11-14T09:11:48+00:00 and timestamp_record "Zenodo DOI 10.5281/zenodo.24206472, published 2026-11-14"; ZIP entry times approvals.json 09:11:48, first runs/ entry 09:11:52; PR l.183 (record created 13 Nov 19:53 UTC)
 The comparison is descriptive; we make no causal or clinical claim.
 % src: PR l.26-27
 
@@ -597,7 +597,7 @@ On the rare-OCT benchmark of Yoo et al., image width and height alone scored abo
 % src: as in Sections IV-B, IV-C, IV-F and V (ARC nomination.json; size_only_reference.csv; external_source_audit.csv; R1); PH E1d_success.csv; E1g_nine_way.csv (OCTDL NORMAL locked/E1-M: MIRAGE 30/261, Inception 11/94, RETFound 18/131, DINOv2 141/80); E3_development.csv (RETFound R-norm05); E4a_fewshot_source_test.csv (E1-M K mean, models, 0.7867-0.9964, as in Section V); MIRAGE K=1 0.4948 (E1b_development.csv line 42); P10_matched_pairs.csv (4 hold-out images); PR@77d16a4 "Phase-1 verdicts". Draft 21 Nov, reordered audit-first 23 Nov; kept 24 Nov (PR change log 24 Nov).
 
 \section*{Registration}
-The protocol (v1.0, 5 November 2026), amendments A1--A3 and the input-lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472) before any score of this study. \todo{state the exact publication time from the Zenodo record (A3 S-5: ``the report states which was done and when'').}
+The protocol (v1.0, 5 November 2026), amendments A1--A3 and the input-lock hashes were deposited on Zenodo (doi:10.5281/zenodo.24206472) before any score of this study; the record was created at 19:53:17 UTC on 13 November 2026.
 % src: PR l.10-11, l.183; AM l.272-274 (A3 S-5); ARC approvals.json
 
 \section*{Data availability}
