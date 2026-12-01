@@ -369,7 +369,7 @@ if (typeof document !== "undefined") (() => {
     $("stripNums").textContent = "Image size against an encoder: unpaired means";
     const c = (checked ??= Core.check());
     $("posterNote").innerHTML = `Top: one episode (fold ${S.fold}, K = ${k}, draw ${S.draw}), an illustration, not a result. ` +
-      `Bottom: one dot per draw, the five folds pooled; bars: Table I means, unpaired; no paired test was run. ` +
+      `Bottom: one dot per draw, the five folds pooled; bars: Table I means; post hoc paired check (P11): not separated at K = 1, MIRAGE ahead over K. ` +
       `Built after the results from the locked files. ` + (c.bad ? `<span class="bad">CHECK FAILED: do not use.</span>`
         : `<span class="ok">Checked: all ${c.n} means equal Table I.</span>`);
   }
@@ -391,7 +391,7 @@ if (typeof document !== "undefined") (() => {
   $("check").className = c.bad ? "bad" : "ok";
   $("check").textContent = c.bad ? `CHECK FAILED: ${c.bad} of ${c.n} means differ from Table I. Do not present this page.`
                                  : `Checked on load: all ${c.n} means computed in this page equal Table I.`;
-  $("foot").textContent = `Locked attempt ${D.attempt}; features cached 13 Nov 2026. Size against an encoder: unpaired means; no paired test was run. Illustration built after the results, from locked files.`;
+  $("foot").textContent = `Locked attempt ${D.attempt}; features cached 13 Nov 2026. Size against an encoder: unpaired means here; a post hoc paired check (P11) found them not separated at K = 1 and MIRAGE ahead over K. Illustration built after the results, from locked files.`;
   window.addEventListener("resize", render);
   render();
 })();

@@ -139,6 +139,10 @@ class Pure(unittest.TestCase):
         self.assertNotRegex(template, r"(?i)((src|href)\s*=\s*[\"']?|url\(\s*[\"']?)(https?:)?//|@import")  # offline
         self.assertIn("CHECK FAILED", template)  # the red line if a recomputed mean differs from Table I
         self.assertIn("unpaired means", template)
+        # P11 (1 Dec) ran a post hoc paired check, so the page and its slide pictures must never say there was none
+        for source in (template, demo.EXPLORER_TEMPLATE.parent.joinpath("fm_demo.py").read_text(encoding="utf-8")):
+            self.assertNotIn("no paired test", source.lower())
+        self.assertIn("post hoc paired check (P11)", template)
 
 
 class Notebook(unittest.TestCase):
